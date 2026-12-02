@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import api from '../api';
+import { useAuth } from '../AuthContext';
 import Comments from '../components/Comments';
 
 export default function Feed() {
+  const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [hasMore, setHasMore] = useState(true);
@@ -13,6 +15,7 @@ export default function Feed() {
   const [q, setQ] = useState('');
   const [results, setResults] = useState(null);
   const [open, setOpen] = useState({});
+  const [error, setError] = useState('');
 
   const load = async (reset = false) => {
     const { data } = await api.get('/posts/feed', { params: { cursor: reset ? undefined : cursor } });
@@ -25,21 +28,37 @@ export default function Feed() {
 
   const createPost = async (e) => {
     e.preventDefault();
-    const fd = new FormData();
-    fd.append('content', content);
-    if (file) {
-      const compressed = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1280 });
-      fd.append('image', compressed);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.append('content', content);
+      if (file) {
+        const compressed = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1280 });
+        fd.append('image', compressed);
+      }
+      const { data } = await api.post('/posts', fd);
+      setPosts([data, ...posts]);
+      setContent('');
+      setFile(null);
+      e.target.reset();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not create post');
     }
-    const { data } = await api.post('/posts', fd);
-    setPosts([data, ...posts]);
-    setContent('');
-    setFile(null);
   };
 
   const like = async (id) => {
     const { data } = await api.post(`/posts/${id}/like`);
     setPosts(posts.map((p) => (p._id === id ? { ...p, likes: Array(data.likes).fill(0) } : p)));
+  };
+
+  const removePost = async (id) => {
+    if (!window.confirm('Delete this post?')) return;
+    try {
+      await api.delete(`/posts/${id}`);
+      setPosts((ps) => ps.filter((p) => p._id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not delete post');
+    }
   };
 
   const toggleComments = (id) => setOpen({ ...open, [id]: !open[id] });
@@ -72,6 +91,7 @@ export default function Feed() {
         <textarea placeholder="Share something..." value={content}
           onChange={(e) => setContent(e.target.value)} required />
         <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
+        {error && <p className="error">{error}</p>}
         <button>Post</button>
       </form>
 
@@ -81,7 +101,10 @@ export default function Feed() {
           <p>{p.content}</p>
           {p.image && <img src={p.image} alt="" style={{ maxWidth: '100%' }} />}
           <button onClick={() => like(p._id)}>Like ({p.likes.length})</button>{' '}
-          <button onClick={() => toggleComments(p._id)}>Comments ({p.commentCount})</button>
+          <button onClick={() => toggleComments(p._id)}>Comments ({p.commentCount})</button>{' '}
+          {p.author._id === user.id && (
+            <button onClick={() => removePost(p._id)}>Delete</button>
+          )}
           {open[p._id] && <Comments postId={p._id} onAdded={() => bumpCount(p._id)} />}
         </div>
       ))}
