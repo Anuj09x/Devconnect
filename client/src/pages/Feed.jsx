@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import api from '../api';
+import Comments from '../components/Comments';
 
 export default function Feed() {
   const [posts, setPosts] = useState([]);
@@ -11,6 +12,7 @@ export default function Feed() {
   const [file, setFile] = useState(null);
   const [q, setQ] = useState('');
   const [results, setResults] = useState(null);
+  const [open, setOpen] = useState({});
 
   const load = async (reset = false) => {
     const { data } = await api.get('/posts/feed', { params: { cursor: reset ? undefined : cursor } });
@@ -39,6 +41,11 @@ export default function Feed() {
     const { data } = await api.post(`/posts/${id}/like`);
     setPosts(posts.map((p) => (p._id === id ? { ...p, likes: Array(data.likes).fill(0) } : p)));
   };
+
+  const toggleComments = (id) => setOpen({ ...open, [id]: !open[id] });
+
+  const bumpCount = (id) =>
+    setPosts((ps) => ps.map((p) => (p._id === id ? { ...p, commentCount: p.commentCount + 1 } : p)));
 
   const search = async (e) => {
     e.preventDefault();
@@ -73,8 +80,9 @@ export default function Feed() {
           <Link to={`/profile/${p.author._id}`}><b>{p.author.name}</b></Link>
           <p>{p.content}</p>
           {p.image && <img src={p.image} alt="" style={{ maxWidth: '100%' }} />}
-          <button onClick={() => like(p._id)}>Like ({p.likes.length})</button>
-          <span> Comments: {p.commentCount}</span>
+          <button onClick={() => like(p._id)}>Like ({p.likes.length})</button>{' '}
+          <button onClick={() => toggleComments(p._id)}>Comments ({p.commentCount})</button>
+          {open[p._id] && <Comments postId={p._id} onAdded={() => bumpCount(p._id)} />}
         </div>
       ))}
       {hasMore && <button onClick={() => load()}>Load more</button>}

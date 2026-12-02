@@ -8,3 +8,6 @@ button { padding: 8px 14px; cursor: pointer; }
 .row { display: flex; gap: 8px; }
 .error { color: #c0392b; }
 .link { color: #0b3a6f; cursor: pointer; }
+.comments { margin-top: 12px; border-top: 1px solid #eee; padding-top: 8px; }
+.comment { background: #f4f6f8; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+.comment p { margin: 2px 0; }
