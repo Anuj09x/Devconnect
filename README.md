@@ -47,6 +47,8 @@ Open http://localhost:5173
 
 **Why refresh tokens:** the access token lives 15 minutes and is kept only in memory. The refresh token is in an httpOnly cookie, hashed in the database, and rotated on every use, so a leaked token has a short life.
 
+**Feed query performance:** benchmarked on 50,000 seeded posts (500 users, feed of 5 followed authors). Without a compound index the query examined 860 documents for one page of 11 posts; with the `{ author: 1, _id: -1 }` index it examines 11. Script: `server/scripts/bench.js`.
+
 ## Live Demo
 
 https://devconnect-eight-bay.vercel.app
