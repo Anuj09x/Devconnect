@@ -49,4 +49,4 @@ Open http://localhost:5173
 
 ## Live Demo
 
-Coming soon.
+https://devconnect-eight-bay.vercel.app
