@@ -23,6 +23,13 @@ A full-stack social platform for developers. Create a profile, import GitHub rep
 
 ## Run Locally
 
+### Tests
+
+    cd server
+    npm test
+
+9 automated tests (Vitest + Supertest) cover registration, duplicate email, password validation, wrong and correct login, refresh token rotation (the old token is rejected after use), protected routes, creating posts and liking. Tests run against a separate `devconnect_test` database that is dropped afterwards.
+
 ### Backend
 
     cd server
